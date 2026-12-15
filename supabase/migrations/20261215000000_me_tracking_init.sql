@@ -67,5 +67,9 @@ begin
     execute format('drop policy if exists "own rows" on public.%I', t);
     execute format(
       'create policy "own rows" on public.%I for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id)', t);
+    -- Data API access: new projects no longer grant table privileges by
+    -- default, so grant them explicitly. RLS above still scopes every
+    -- row to its owner; anon (signed-out) gets nothing.
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
