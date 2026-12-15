@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useApp } from '../lib/StoreProvider.tsx'
 import { Button, Card } from './ui.tsx'
 
@@ -68,6 +69,7 @@ export function Onboarding() {
 
 export function About({ onClose }: { onClose: () => void }) {
   const { state, dispatch, now, week } = useApp()
+  const [armed, setArmed] = useState(false)
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between px-1">
@@ -87,7 +89,9 @@ export function About({ onClose }: { onClose: () => void }) {
             {week + 2}주차 시작으로 ⏭
           </Button>
           <Button onClick={() => dispatch({ type: 'seedSample', now })}>샘플 관찰 주 채우기</Button>
-          <Button onClick={() => { if (confirm('모든 기록을 지울까요?')) dispatch({ type: 'reset' }) }}>처음부터 다시</Button>
+          <Button onClick={() => (armed ? dispatch({ type: 'reset' }) : setArmed(true))} onBlur={() => setArmed(false)}>
+            {armed ? '한 번 더 누르면 모두 지워요' : '처음부터 다시'}
+          </Button>
         </div>
       </Card>
     </div>
