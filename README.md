@@ -44,7 +44,7 @@ npm run build:single # 단일 HTML 파일 → dist-single/index.html
 1. Supabase 프로젝트에 `supabase/migrations/20261215000000_me_tracking_init.sql` 적용 (`supabase db push` 또는 SQL Editor에 붙여넣기)
 2. Authentication → Providers(Sign In / Up)에서 **Anonymous sign-ins** 켜기 — 로그인 없이 바로 시작하기 위함
 3. `.env.example`을 `.env`로 복사해 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`(또는 `VITE_SUPABASE_ANON_KEY`) 입력 후 빌드
-4. (다른 기기 연결) Authentication → URL Configuration에 앱 주소를 Redirect URL로 추가. 메일 템플릿에 `{{ .Token }}`을 넣으면 코드 입력으로도 연결됩니다.
+4. (다른 기기 연결) Authentication → URL Configuration에 앱 주소를 Site URL과 Redirect URL(`주소/**`)로 추가. 기본 메일 템플릿에는 링크만 있고 `{{ .Token }}` 코드가 없어서(템플릿 편집은 커스텀 SMTP 필요) 연결은 메일 링크로만 됩니다.
 
 동작 방식
 - 모든 기기는 익명 계정으로 시작 → `내 기록·안내`에서 이메일을 연결하면 다른 기기에서 같은 이메일로 불러올 수 있어요.

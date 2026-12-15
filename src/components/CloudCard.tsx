@@ -11,7 +11,6 @@ export function CloudCard() {
   const { sync } = useApp()
   const [mode, setMode] = useState<'link' | 'signin' | null>(null)
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string>()
@@ -33,12 +32,10 @@ export function CloudCard() {
   const send = (e: FormEvent) => {
     e.preventDefault()
     if (!mode || !email.trim()) return
-    run(async () => { await sync.requestEmail(email.trim(), mode); setSent(true) }, '메일을 보냈어요. 메일의 링크를 누르거나, 받은 코드를 입력하세요.')
-  }
-  const verify = (e: FormEvent) => {
-    e.preventDefault()
-    if (!mode || !code.trim()) return
-    run(async () => { await sync.verifyCode(email.trim(), code, mode); setMode(null); setSent(false); setCode('') }, '연결됐어요.')
+    // Default Supabase email templates contain a sign-in link but no
+    // {{ .Token }} code (templates are editable only with custom SMTP),
+    // so the link is the only working path — don't offer code entry.
+    run(async () => { await sync.requestEmail(email.trim(), mode); setSent(true) }, '메일을 보냈어요. 메일 속 링크를 눌러 주세요.')
   }
 
   return (
@@ -74,13 +71,7 @@ export function CloudCard() {
               className="h-11 min-w-0 flex-1 rounded-2xl bg-panel-2 px-4 text-[16px] ring-1 ring-line placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-warm" />
             <Button type="submit" disabled={busy || !email.trim()}>{sent ? '다시 보내기' : '메일 받기'}</Button>
           </form>
-          {sent && (
-            <form onSubmit={verify} className="flex gap-2">
-              <input inputMode="numeric" value={code} onChange={(e) => setCode(e.target.value)} placeholder="메일로 받은 코드" aria-label="인증 코드" autoComplete="one-time-code"
-                className="h-11 min-w-0 flex-1 rounded-2xl bg-panel-2 px-4 text-[16px] tracking-widest ring-1 ring-line placeholder:tracking-normal placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-warm" />
-              <Button type="submit" variant="primary" disabled={busy || !code.trim()}>확인</Button>
-            </form>
-          )}
+          {sent && <p className="text-[13px] leading-relaxed text-muted">메일이 안 보이면 스팸함을 확인해 주세요. 링크를 누르면 이 화면으로 돌아와 연결돼요.</p>}
           <Button variant="ghost" className="w-full" onClick={() => { setMode(null); setSent(false); setMsg(undefined) }}>취소</Button>
         </div>
       )}
