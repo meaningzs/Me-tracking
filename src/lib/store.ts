@@ -1,5 +1,6 @@
 import { uid } from './analysis.ts'
 import { addDays, startOfDay } from './time.ts'
+import { applyDoc, docFromState, merge3, type SyncDoc } from './sync/doc.ts'
 import type { AppState, EmotionId, LogEntry, RewardClaim, WeekPlan } from './types.ts'
 
 export const STORAGE_KEY = 'me-tracking/v1'
@@ -29,6 +30,8 @@ export type Action =
   | { type: 'shiftDays'; days: number }
   | { type: 'seedSample'; now: number }
   | { type: 'reset' }
+  /** Cloud sync result. Re-merged against the current state so edits made while the request was in flight survive. */
+  | { type: 'hydrate'; doc: SyncDoc; basedOn: SyncDoc }
 
 export function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
@@ -52,6 +55,8 @@ export function reducer(state: AppState, action: Action): AppState {
       return seedSample(state, action.now)
     case 'reset':
       return initialState()
+    case 'hydrate':
+      return applyDoc(state, merge3(action.basedOn, docFromState(state), action.doc))
   }
 }
 

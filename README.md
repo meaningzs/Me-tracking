@@ -35,6 +35,22 @@ npm run build:single # 단일 HTML 파일 → dist-single/index.html
 
 스택: React 19 · TypeScript · Vite · Tailwind CSS v4. 데이터는 LocalStorage(`me-tracking/v1`)에만 저장됩니다(로그인 없음).
 
+## 기록 내보내기
+`?`(내 기록·안내) → **기록 내보내기**: 표(CSV, 엑셀용 BOM 포함) · 일기(텍스트) · 전체 백업(JSON). 파일 저장이 막힌 환경(예: 임베드 미리보기)에서는 ‘복사’를 쓰세요.
+
+## Supabase 동기화 (선택)
+환경변수가 없으면 지금처럼 이 기기에만 저장하고, 있으면 로컬 우선 + 클라우드 동기화로 동작합니다.
+
+1. Supabase 프로젝트에 `supabase/migrations/20261215000000_me_tracking_init.sql` 적용 (`supabase db push` 또는 SQL Editor에 붙여넣기)
+2. Authentication → Providers(Sign In / Up)에서 **Anonymous sign-ins** 켜기 — 로그인 없이 바로 시작하기 위함
+3. `.env.example`을 `.env`로 복사해 `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`(또는 `VITE_SUPABASE_ANON_KEY`) 입력 후 빌드
+4. (다른 기기 연결) Authentication → URL Configuration에 앱 주소를 Redirect URL로 추가. 메일 템플릿에 `{{ .Token }}`을 넣으면 코드 입력으로도 연결됩니다.
+
+동작 방식
+- 모든 기기는 익명 계정으로 시작 → `내 기록·안내`에서 이메일을 연결하면 다른 기기에서 같은 이메일로 불러올 수 있어요.
+- 테이블: `me_profiles`, `me_logs`, `me_plans`, `me_rewards`, `me_reward_claims` — 모두 RLS로 `auth.uid() = user_id`만 접근.
+- 편집 1.2초 뒤 업로드, 포커스·온라인 복귀·60초마다 내려받기. 행 단위 3-way 병합(`src/lib/sync/doc.ts`)이라 두 기기에서 오프라인으로 고친 내용이 서로 덮어쓰지 않아요. 프로토타입 시간 이동(`dayOffset`)은 기기별로만 저장돼요.
+
 ## 다음 단계
-- Supabase/Firebase 동기화, 리마인드 푸시 알림
-- PNG 아이콘 세트(iOS 설치 품질), IndexedDB 이전
+- 리마인드 푸시 알림
+- PNG 아이콘 세트(iOS 설치 품질)

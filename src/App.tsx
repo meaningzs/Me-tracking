@@ -51,7 +51,7 @@ export default function App() {
               ))}
             </div>
           </div>
-          <button type="button" onClick={() => go(tab === 'about' ? 'home' : 'about')} aria-label="사이클 안내"
+          <button type="button" onClick={() => go(tab === 'about' ? 'home' : 'about')} aria-label="내 기록·안내"
             className="flex h-10 w-10 items-center justify-center rounded-full bg-panel text-muted ring-1 ring-line hover:text-cream">
             ?
           </button>

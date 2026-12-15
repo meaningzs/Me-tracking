@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useApp } from '../lib/StoreProvider.tsx'
 import { Button, Card } from './ui.tsx'
+import { CloudCard } from './CloudCard.tsx'
+import { ExportCard } from './ExportCard.tsx'
 
 export const STEPS = [
   { n: '1', icon: '🔭', title: '관찰', when: '1주차', body: '노력하지 않고, 있는 그대로의 나를 감정과 함께 기록해요.' },
@@ -74,9 +76,11 @@ export function About({ onClose }: { onClose: () => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between px-1">
-        <h1 className="text-[22px] font-bold">사이클 안내</h1>
+        <h1 className="text-[22px] font-bold">내 기록 · 안내</h1>
         <Button variant="ghost" onClick={onClose}>닫기</Button>
       </div>
+      <CloudCard />
+      <ExportCard />
       <StepCards />
       <Card>
         <p className="text-[15px] font-semibold">프로토타입 도구</p>
