@@ -1,0 +1,14 @@
+{
+  "name": "Me-tracking · 나를 관찰하는 루틴",
+  "short_name": "Me-tracking",
+  "description": "의지력 대신 자기 관찰로 만드는 지속 가능한 루틴",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1917",
+  "theme_color": "#1c1917",
+  "lang": "ko",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
