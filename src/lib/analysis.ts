@@ -23,8 +23,27 @@ function mode<T extends string>(values: T[]): T | undefined {
 
 export const planLoad = (items: Pick<PlanItem, 'perWeek'>[]) => items.reduce((s, i) => s + i.perWeek, 0)
 
-/** How much the "늘리고 싶어서 죽을 것 같아요" unlock adds on top of last week's load. */
-export const unlockBonus = (lastLoad: number) => Math.max(1, Math.ceil(lastLoad * 0.15))
+/** How much the "늘리고 싶어서 죽을 것 같아요" unlock adds on top of the proposed load. */
+export const unlockBonus = (baseLoad: number) => Math.max(1, Math.ceil(baseLoad * 0.15))
+
+/**
+ * Hard cap for editing a proposed plan. Anchored to the *proposed* load, not
+ * last week's: after a downscale proposal the user must not be able to quietly
+ * raise the plan back to last week's load without the overload modal.
+ */
+export const planAllowance = (baseLoad: number, unlocked: boolean) =>
+  Math.max(baseLoad, 1) + (unlocked ? unlockBonus(baseLoad) : 0)
+
+/**
+ * A plan saved mid-week only has the remaining days to run, so scale each
+ * weekly target down to what fits. Without this a 주 7회 item created on
+ * day 4 is impossible from the start.
+ */
+export function prorateItems<T extends Pick<PlanItem, 'perWeek'>>(items: T[], remainingDays: number): T[] {
+  const days = Math.min(7, Math.max(1, remainingDays))
+  if (days >= 7) return items
+  return items.map((i) => ({ ...i, perWeek: Math.max(1, Math.ceil((i.perWeek * days) / 7)) }))
+}
 
 // ---------- STEP 2: 현실 기준선 ----------
 
@@ -172,7 +191,9 @@ export function planContext(state: AppState, week: number): PlanContext {
     const baseItems = baseline.map((b) => ({ id: uid(), title: b.title, perWeek: Math.min(7, b.count), timeOfDay: b.timeOfDay }))
     return {
       week, mode: 'baseline', baseItems, source: 'clone', capLock: false,
-      lastLoad: planLoad(baseItems), canUnlock: true, baseline, burnout,
+      // No unlock yet: the first plan is the observed baseline, exactly.
+      // Growing is only offered after a week of actually keeping a plan.
+      lastLoad: planLoad(baseItems), canUnlock: false, baseline, burnout,
     }
   }
 

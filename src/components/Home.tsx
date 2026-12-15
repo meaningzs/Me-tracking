@@ -170,9 +170,16 @@ function ExecutionBoard({ toast }: { toast: (m: string) => void }) {
           <SectionTitle>오늘 정리된 것</SectionTitle>
           <ul className="space-y-2">
             {finishedToday.map((r) => (
-              <li key={r.item.id} className="flex items-center justify-between rounded-2xl bg-panel-2 px-4 py-3">
-                <span className="text-[15px]">{r.doneToday ? '🌿' : '🍃'} {r.item.title}</span>
-                <span className="text-[13px] text-muted">{r.doneToday ? '했어요' : '오늘은 패스'}</span>
+              <li key={r.item.id} className="rounded-2xl bg-panel-2 px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-[15px]">{r.doneToday ? '🌿' : '🍃'} {r.item.title}</span>
+                  <span className="text-[13px] text-muted">{r.doneToday ? '했어요' : '오늘은 패스'}</span>
+                </div>
+                {r.doneToday && !r.weekFull && (
+                  <button type="button" onClick={() => begin(r.item, 'done')} className="mt-1 text-[13px] text-muted underline underline-offset-2">
+                    한 번 더 했다면 기록하기
+                  </button>
+                )}
               </li>
             ))}
             {weekFull.map((r) => (

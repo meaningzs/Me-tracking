@@ -117,7 +117,7 @@ function seedSample(state: AppState, now: number): AppState {
   return {
     ...initialState(),
     rewards: state.rewards,
-    dayOffset: state.dayOffset,
+    dayOffset: 0,
     startedAt,
     logs: logs.filter((l) => l.ts < today).sort((a, b) => a.ts - b.ts),
   }

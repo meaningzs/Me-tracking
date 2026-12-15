@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { planLoad, uid, unlockBonus, type PlanContext } from '../lib/analysis.ts'
+import { planAllowance, planLoad, prorateItems, uid, unlockBonus, type PlanContext } from '../lib/analysis.ts'
 import { useApp } from '../lib/StoreProvider.tsx'
 import { TIME_OF_DAY_LABEL } from '../lib/time.ts'
 import type { PlanItem } from '../lib/types.ts'
@@ -9,16 +9,20 @@ const sameAsBase = (a: PlanItem[], b: PlanItem[]) =>
   a.length === b.length && a.every((x, i) => x.title === b[i].title && x.perWeek === b[i].perWeek)
 
 export function PlanEditor({ ctx, onSaved }: { ctx: PlanContext; onSaved: () => void }) {
-  const { dispatch, now } = useApp()
+  const { dispatch, now, dayInWeek } = useApp()
   const [items, setItems] = useState<PlanItem[]>(ctx.baseItems)
   const [unlocked, setUnlocked] = useState(false)
   const [pending, setPending] = useState<PlanItem[] | null>(null)
   const [newTitle, setNewTitle] = useState('')
 
-  const bonus = unlockBonus(ctx.lastLoad)
-  const allowed = Math.max(ctx.lastLoad, 1) + (unlocked ? bonus : 0)
+  const baseLoad = planLoad(ctx.baseItems)
+  const bonus = unlockBonus(baseLoad)
+  // Cap edits at the proposed load — after a downscale, last week's load is
+  // exactly what must not come back without the overload modal.
+  const allowed = planAllowance(baseLoad, unlocked)
   const load = planLoad(items)
-  const pendingFits = pending != null && planLoad(pending) <= Math.max(ctx.lastLoad, 1) + bonus
+  const pendingFits = pending != null && planLoad(pending) <= planAllowance(baseLoad, true)
+  const remainingDays = 7 - dayInWeek
 
   const tryChange = (next: PlanItem[]) => {
     const nextLoad = planLoad(next)
@@ -33,7 +37,7 @@ export function PlanEditor({ ctx, onSaved }: { ctx: PlanContext; onSaved: () => 
   }
 
   const save = (list: PlanItem[]) => {
-    const clean = list.filter((i) => i.title.trim())
+    const clean = prorateItems(list.filter((i) => i.title.trim()), remainingDays)
     dispatch({
       type: 'setPlan',
       plan: {
@@ -41,7 +45,7 @@ export function PlanEditor({ ctx, onSaved }: { ctx: PlanContext; onSaved: () => 
         items: clean,
         capLock: ctx.capLock,
         unlocked,
-        source: sameAsBase(clean, ctx.baseItems) ? ctx.source : 'custom',
+        source: sameAsBase(list.filter((i) => i.title.trim()), ctx.baseItems) ? ctx.source : 'custom',
         createdAt: now,
       },
     })
@@ -72,6 +76,12 @@ export function PlanEditor({ ctx, onSaved }: { ctx: PlanContext; onSaved: () => 
         {ctx.review?.highPerformance && (
           <Banner tone="dusk" icon="⚡️">
             지난주는 고성능 구간이었어요. <strong>고성능은 딱 일주일만</strong> — 이번 주는 원래 계획량 그대로예요.
+          </Banner>
+        )}
+
+        {remainingDays < 7 && (
+          <Banner tone="sage" icon="🗓">
+            이번 주는 {remainingDays}일 남았어요. 남은 날에 맞춰 목표 횟수를 줄여서 시작해요.
           </Banner>
         )}
 
@@ -128,7 +138,7 @@ export function PlanEditor({ ctx, onSaved }: { ctx: PlanContext; onSaved: () => 
       </form>
 
       <p className="mt-4 text-center text-[13px] text-muted">
-        이번 주 총 <span className="text-cream tabular-nums">{load}</span>회 · 기준 <span className="tabular-nums">{ctx.lastLoad}</span>회
+        이번 주 총 <span className="text-cream tabular-nums">{load}</span>회 · 제안 기준 <span className="tabular-nums">{baseLoad}</span>회
         {unlocked && <span className="text-warm"> · 증량 해금 (+{bonus})</span>}
       </p>
 
@@ -162,7 +172,9 @@ export function PlanEditor({ ctx, onSaved }: { ctx: PlanContext; onSaved: () => 
         <div className="mt-4 border-t border-line pt-4">
           {!ctx.canUnlock ? (
             <p className="text-center text-[13px] leading-relaxed text-muted">
-              {ctx.mode === 'downscale-burnout' ? '지친 신호가 보여서' : '지난주 계획이 버거웠던 만큼'} 이번 주는 늘릴 수 없어요. 지금은 회복이 먼저예요.
+              {ctx.mode === 'baseline'
+                ? '첫 계획은 관찰한 기준선 그대로예요. 한 주 지켜본 뒤에 늘릴 수 있어요.'
+                : `${ctx.mode === 'downscale-burnout' ? '지친 신호가 보여서' : '지난주 계획이 버거웠던 만큼'} 이번 주는 늘릴 수 없어요. 지금은 회복이 먼저예요.`}
             </p>
           ) : unlocked ? (
             <p className="text-center text-[13px] leading-relaxed text-muted">증량은 기준보다 +{bonus}회까지만 열려 있어요. 소폭만 늘려요.</p>

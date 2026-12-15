@@ -70,6 +70,7 @@ export function Onboarding() {
 export function About({ onClose }: { onClose: () => void }) {
   const { state, dispatch, now, week } = useApp()
   const [armed, setArmed] = useState(false)
+  const [seedArmed, setSeedArmed] = useState(false)
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between px-1">
@@ -88,10 +89,25 @@ export function About({ onClose }: { onClose: () => void }) {
           <Button onClick={() => dispatch({ type: 'shiftDays', days: 7 - ((now - state.startedAt!) / 86_400_000 % 7 | 0) })}>
             {week + 2}주차 시작으로 ⏭
           </Button>
-          <Button onClick={() => dispatch({ type: 'seedSample', now })}>샘플 관찰 주 채우기</Button>
+          <Button
+            onClick={() => {
+              if (!seedArmed) return setSeedArmed(true)
+              setSeedArmed(false)
+              // Seed against the real today, not the time-travelled one.
+              dispatch({ type: 'seedSample', now: now - state.dayOffset * 86_400_000 })
+            }}
+            onBlur={() => setSeedArmed(false)}
+          >
+            {seedArmed ? '한 번 더 누르면 기록을 지우고 샘플로 바꿔요' : '샘플 관찰 주 채우기'}
+          </Button>
           <Button onClick={() => (armed ? dispatch({ type: 'reset' }) : setArmed(true))} onBlur={() => setArmed(false)}>
             {armed ? '한 번 더 누르면 모두 지워요' : '처음부터 다시'}
           </Button>
+          {state.dayOffset !== 0 && (
+            <Button className="col-span-2" onClick={() => dispatch({ type: 'shiftDays', days: -state.dayOffset })}>
+              실제 오늘로 돌아오기
+            </Button>
+          )}
         </div>
       </Card>
     </div>

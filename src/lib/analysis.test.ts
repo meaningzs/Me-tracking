@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { buildBaseline, burnoutSignal, planContext, reviewPlan } from './analysis.ts'
+import { buildBaseline, burnoutSignal, planAllowance, planContext, planLoad, prorateItems, reviewPlan } from './analysis.ts'
 import { initialState, reducer } from './store.ts'
 import { addDays, startOfDay, weekOf } from './time.ts'
 import type { LogEntry, WeekPlan } from './types.ts'
@@ -23,6 +23,7 @@ test('baseline counts only should-do items', () => {
   const ctx = planContext(s, 1)
   assert.equal(ctx.mode, 'baseline')
   assert.equal(ctx.lastLoad, 18)
+  assert.equal(ctx.canUnlock, false) // first plan = observed baseline, no growing yet
 })
 
 function withPlan(done: number, emotions: LogEntry['emotion'][] = ['calm']) {
@@ -61,4 +62,26 @@ test('high performance detection', () => {
   const r = reviewPlan(s.plans[1], s.logs)
   assert.equal(r.highPerformance, true)
   assert.equal(burnoutSignal([]).flagged, false)
+})
+
+test('plan allowance is anchored to the proposed load, not last week', () => {
+  // Downscale proposal of 2 after a missed 4: editing back up to 4 must hit the modal.
+  const ctx = planContext(withPlan(2), 2)
+  assert.equal(planLoad(ctx.baseItems), 2)
+  assert.equal(planAllowance(planLoad(ctx.baseItems), false), 2)
+  assert.equal(planAllowance(4, false), 4)
+  assert.equal(planAllowance(4, true), 5) // unlock adds a small bonus only
+  assert.equal(planAllowance(0, false), 1) // empty baseline may still add one tiny item
+})
+
+test('mid-week plan targets are prorated to the remaining days', () => {
+  const items = [{ perWeek: 7 }, { perWeek: 4 }, { perWeek: 1 }]
+  assert.deepEqual(prorateItems(items, 7).map((i) => i.perWeek), [7, 4, 1])
+  assert.deepEqual(prorateItems(items, 4).map((i) => i.perWeek), [4, 3, 1])
+  assert.deepEqual(prorateItems(items, 1).map((i) => i.perWeek), [1, 1, 1])
+})
+
+test('sample seed clears prototype time travel', () => {
+  const s = reducer({ ...initialState(), dayOffset: 9 }, { type: 'seedSample', now })
+  assert.equal(s.dayOffset, 0)
 })
