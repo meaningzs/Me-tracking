@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type Dispatch } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import type { Action } from '../store.ts'
 import type { AppState } from '../types.ts'
@@ -125,16 +125,10 @@ export function useCloudSync(state: AppState, dispatch: Dispatch<Action>): Cloud
     await sb.auth.signInAnonymously()
   }, [sb, dispatch])
 
-  return {
-    enabled: !!sb,
-    phase,
-    error,
-    email: session?.user.email ?? undefined,
-    anonymous: session?.user.is_anonymous ?? true,
-    lastSyncedAt,
-    syncNow: runSync,
-    requestEmail,
-    verifyCode,
-    signOut,
-  }
+  const email = session?.user.email ?? undefined
+  const anonymous = session?.user.is_anonymous ?? true
+  return useMemo(() => ({
+    enabled: !!sb, phase, error, email, anonymous, lastSyncedAt,
+    syncNow: runSync, requestEmail, verifyCode, signOut,
+  }), [sb, phase, error, email, anonymous, lastSyncedAt, runSync, requestEmail, verifyCode, signOut])
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { logsToCsv, logsToText, stateToJson } from './exportData.ts'
+import { logsInRange, logsToCsv, logsToText, stateToJson } from './exportData.ts'
 import { initialState, reducer } from './store.ts'
 
 const now = new Date(2026, 11, 15, 10).getTime()
@@ -24,4 +24,11 @@ test('text export groups by day', () => {
   const txt = logsToText(s)
   assert.ok(txt.startsWith('## '))
   assert.ok(txt.includes('물 한 잔 마시기'))
+})
+
+test('week range limits csv and text to that week', () => {
+  const s = reducer(initialState(), { type: 'seedSample', now })
+  assert.equal(logsInRange(s, 0).length, s.logs.length) // sample = one observation week
+  assert.equal(logsToCsv(s, 1).trim().split('\r\n').length, 1) // week 2: header only
+  assert.equal(logsToText(s, 1).trim(), '')
 })

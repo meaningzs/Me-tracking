@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { localDate, logsToCsv, logsToText, stateToJson } from '../lib/exportData.ts'
+import { localDate, logsInRange, logsToCsv, logsToText, stateToJson, type ExportRange } from '../lib/exportData.ts'
 import { useApp } from '../lib/StoreProvider.tsx'
 import { Button, Card, SectionTitle } from './ui.tsx'
 
@@ -11,11 +11,13 @@ const FORMATS: { id: Format; label: string; hint: string; mime: string }[] = [
 ]
 
 export function ExportCard() {
-  const { state, now } = useApp()
+  const { state, now, week } = useApp()
   const [msg, setMsg] = useState<string>()
+  const [range, setRange] = useState<ExportRange>('all')
+  const count = logsInRange(state, range).length
 
-  const build = (f: Format) => (f === 'csv' ? logsToCsv(state) : f === 'txt' ? logsToText(state) : stateToJson(state, now))
-  const name = (f: Format) => `me-tracking-${localDate(now)}.${f}`
+  const build = (f: Format) => (f === 'csv' ? logsToCsv(state, range) : f === 'txt' ? logsToText(state, range) : stateToJson(state, now))
+  const name = (f: Format) => `me-tracking-${f !== 'json' && range !== 'all' ? `week${range + 1}-` : ''}${localDate(now)}.${f}`
 
   const download = (f: Format) => {
     try {
@@ -24,8 +26,8 @@ export function ExportCard() {
       const a = Object.assign(document.createElement('a'), { href: url, download: name(f) })
       document.body.append(a)
       a.click()
-      a.remove()
-      setTimeout(() => URL.revokeObjectURL(url), 1000)
+      // Removing the anchor in the same tick makes Chromium drop the filename.
+      setTimeout(() => { a.remove(); URL.revokeObjectURL(url) }, 1000)
       setMsg(`${name(f)} 파일을 저장했어요. 저장이 안 되면 ‘복사’를 눌러주세요.`)
     } catch {
       setMsg('이 화면에서는 파일 저장이 막혀 있어요. ‘복사’를 눌러 붙여넣어 주세요.')
@@ -40,10 +42,21 @@ export function ExportCard() {
     }
   }
 
-  const empty = state.logs.length === 0
+  const empty = count === 0
   return (
     <Card>
-      <SectionTitle hint={`지금까지의 기록 ${state.logs.length}개를 내 파일로 가져가요.`}>기록 내보내기</SectionTitle>
+      <SectionTitle hint="내 기록은 내 것이에요. 언제든 파일로 가져갈 수 있어요.">기록 내보내기</SectionTitle>
+      <div className="mb-3 flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="radiogroup" aria-label="내보낼 기간">
+        {(['all', ...Array.from({ length: week + 1 }, (_, i) => i)] as ExportRange[]).map((r) => (
+          <button key={String(r)} type="button" role="radio" aria-checked={range === r} onClick={() => setRange(r)}
+            className={`min-h-9 shrink-0 rounded-full px-3.5 text-[13px] ring-1 ${range === r ? 'bg-warm text-ink ring-warm' : 'bg-panel-2 text-muted ring-line'}`}>
+            {r === 'all' ? '전체' : `${r + 1}주차`}
+          </button>
+        ))}
+      </div>
+      <p className="mb-2 text-[13px] text-muted">
+        {range === 'all' ? '전체' : `${range + 1}주차`} 기록 {count}개 · 전체 백업(JSON)은 기간과 상관없이 모두 담겨요
+      </p>
       <ul className="space-y-2">
         {FORMATS.map((f) => (
           <li key={f.id} className="flex items-center gap-2 rounded-2xl bg-panel-2 py-2 pr-2 pl-4 ring-1 ring-line">
